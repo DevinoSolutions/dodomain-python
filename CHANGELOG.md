@@ -2,6 +2,22 @@
 
 Notable changes to `dodomain-sdk`. The import package is `dodomain`.
 
+## 0.9.0
+
+Parity with `@dodomain/node`'s session `locale` (DoDomain T-26865).
+
+### Added
+
+* **`sessions.create(locale=...)`** (sync and async, secret-key and keyless):
+  the language the hosted connect page speaks to the customer, a BCP 47 tag up
+  to 35 characters (`"fr"`, `"fr-CA"`, `"de"`, `"es"`, `"pt-BR"`). Sent as
+  `locale`; a longer one or a non-string raises `InvalidRequestError` before any
+  request. An unknown tag is accepted and stored as English, exactly as the API
+  does.
+* **`ConnectSessionSummary.locale`**: the language the session was stored as
+  (`fr-CA` answers `"fr"`), present when the create sent one, `None` otherwise.
+  Appended last, so positional construction keeps working.
+
 ## 0.8.1
 
 The record types the API has accepted since 2026-10-29 (DoDomain commit

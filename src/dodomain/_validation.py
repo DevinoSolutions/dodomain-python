@@ -173,6 +173,24 @@ def _validate_type_fields(record: DnsRecord) -> None:
         raise _reject(f"tag must be one of {', '.join(CAA_TAGS)}.")
 
 
+#: Longest ``locale`` a session accepts (``SESSION_LOCALE_MAX``: RFC 5646's 35).
+SESSION_LOCALE_MAX = 35
+
+
+def validate_locale(locale: str) -> str:
+    """Return the session ``locale``, or raise.
+
+    Transcribed from ``zSessionLocale``: any string up to 35 characters. The API
+    stores the supported language a tag means (``fr-CA`` is ``fr``) and English
+    for one it does not know, so an unknown tag is not an error here either.
+    """
+    if not isinstance(locale, str):
+        raise _reject("locale must be a string.")
+    if len(locale) > SESSION_LOCALE_MAX:
+        raise _reject(f"locale is too long ({SESSION_LOCALE_MAX} characters max).")
+    return locale
+
+
 def validate_create_session(
     *,
     domain: str,
@@ -181,6 +199,7 @@ def validate_create_session(
     recipe: str | None,
     return_url: str | None,
     is_oauth: bool,
+    locale: str | None = None,
 ) -> dict[str, object]:
     """Build and validate the ``POST /api/v1/sessions`` body."""
     body: dict[str, object] = {
@@ -205,6 +224,8 @@ def validate_create_session(
         body["recipe"] = recipe
     if return_url is not None:
         body["returnUrl"] = validate_return_url(return_url)
+    if locale is not None:
+        body["locale"] = validate_locale(locale)
     return body
 
 
@@ -220,6 +241,7 @@ def validate_create_keyless_session(
     app_name: str | None,
     recipe: str | None,
     return_url: str | None,
+    locale: str | None = None,
 ) -> dict[str, object]:
     """Build and validate the ``POST /api/v1/keyless/sessions`` body.
 
@@ -237,6 +259,7 @@ def validate_create_keyless_session(
         recipe=recipe,
         return_url=return_url,
         is_oauth=False,
+        locale=locale,
     )
     if app_name is not None:
         if not isinstance(app_name, str):

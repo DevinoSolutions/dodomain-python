@@ -83,6 +83,18 @@ today); a warning never changes the status code.
 > `@dodomain/node` 0.5.0 made the identical rename, for the identical reason:
 > "session" already meant two other things in the platform.
 
+### The customer's language
+
+Pass `locale="fr"` (any BCP 47 tag, 35 characters max: `"fr-CA"`, `"de"`, `"es"`,
+`"pt-BR"`) to `sessions.create` and the hosted connect page speaks that language
+to your customer. The page speaks English, French, Spanish, German and Brazilian
+Portuguese; a region tag reads as its language (`fr-CA` is French, any
+Portuguese is `pt-BR`), and an unknown tag is stored as English, never refused.
+`session.locale` tells you the language it was stored as (`None` when you sent
+none). Your `locale` outranks the customer's browser language, and the customer
+can still pick another language on the page. Leave it out to follow the
+browser.
+
 ### Record types
 
 A session can ask for `A`, `AAAA`, `CNAME`, `TXT`, `MX`, `SRV`, `CAA` and `NS`.

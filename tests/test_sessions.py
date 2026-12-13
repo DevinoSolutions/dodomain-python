@@ -18,6 +18,7 @@ from tests.helpers import (
     TEST_KEY,
     VERIFY_RESPONSE,
     api,
+    make_async_client,
     make_client,
 )
 
@@ -507,3 +508,48 @@ def test_verify_parses_records_and_their_outcomes() -> None:
     assert result.records[0].authoritative_error is None
     assert result.records[1].outcome == "propagating"
     assert result.records[1].authoritative_error == "NS_RESOLUTION_FAILED"
+
+
+@respx.mock
+def test_create_sends_the_customers_locale_and_reads_back_the_language_it_was_stored_as() -> None:
+    route = respx.post(api("/api/v1/sessions")).mock(
+        return_value=httpx.Response(200, json={**CREATE_SESSION_RESPONSE, "locale": "fr"})
+    )
+    with make_client() as client:
+        session = client.sessions.create(domain="app.customer.com", records=[CNAME], locale="fr-CA")
+    assert json.loads(route.calls[0].request.content)["locale"] == "fr-CA"
+    assert session.locale == "fr"
+
+
+@respx.mock
+def test_create_without_a_locale_sends_none_and_reads_none() -> None:
+    route = respx.post(api("/api/v1/sessions")).mock(
+        return_value=httpx.Response(200, json=CREATE_SESSION_RESPONSE)
+    )
+    with make_client() as client:
+        session = client.sessions.create(domain="app.customer.com", records=[CNAME])
+    assert "locale" not in json.loads(route.calls[0].request.content)
+    assert session.locale is None
+
+
+@pytest.mark.parametrize("locale", ["x" * 36, 42])
+def test_create_refuses_an_overlong_or_non_string_locale_before_any_request(locale: object) -> None:
+    with make_client() as client, pytest.raises(InvalidRequestError):
+        client.sessions.create(
+            domain="app.customer.com",
+            records=[CNAME],
+            locale=locale,  # type: ignore[arg-type]
+        )
+
+
+@respx.mock
+async def test_the_async_client_sends_the_locale_too() -> None:
+    route = respx.post(api("/api/v1/sessions")).mock(
+        return_value=httpx.Response(200, json={**CREATE_SESSION_RESPONSE, "locale": "de"})
+    )
+    async with make_async_client() as client:
+        session = await client.sessions.create(
+            domain="app.customer.com", records=[CNAME], locale="de"
+        )
+    assert json.loads(route.calls[0].request.content)["locale"] == "de"
+    assert session.locale == "de"

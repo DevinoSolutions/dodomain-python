@@ -82,6 +82,7 @@ def _keyless_body(
     app_name: str | None,
     recipe: str | None,
     return_url: str | None,
+    locale: str | None,
 ) -> dict[str, object]:
     return validate_create_keyless_session(
         domain=domain,
@@ -90,6 +91,7 @@ def _keyless_body(
         app_name=app_name,
         recipe=recipe,
         return_url=return_url,
+        locale=locale,
     )
 
 
@@ -101,6 +103,7 @@ def _spec_create(
     app_name: str | None,
     recipe: str | None,
     return_url: str | None,
+    locale: str | None,
     is_oauth: bool,
     idempotency_key: str | None,
 ) -> RequestSpec:
@@ -116,6 +119,7 @@ def _spec_create(
         app_id=app_id,
         recipe=recipe,
         return_url=return_url,
+        locale=locale,
         is_oauth=is_oauth,
     )
     return RequestSpec("POST", "/api/v1/sessions", json_body=body, idempotency_key=idempotency_key)
@@ -135,6 +139,7 @@ class Sessions:
         app_id: str | None = None,
         recipe: str | None = None,
         return_url: str | None = None,
+        locale: str | None = None,
         idempotency_key: str | None = None,
         app_name: str | None = None,
         abort: AbortEvent | None = None,
@@ -164,6 +169,14 @@ class Sessions:
                 nothing today.
             return_url: Where the hosted flow offers to send the customer back.
                 ``http``/``https`` only, no embedded credentials, ≤2048 chars.
+            locale: The language the hosted connect page speaks to the customer,
+                a BCP 47 tag such as ``"fr"``, ``"fr-CA"`` or ``"pt-BR"`` (35
+                characters max). The page speaks English, French, Spanish,
+                German and Brazilian Portuguese; the tag outranks the customer's
+                browser language, and the customer can still pick another in the
+                page. An unknown tag is stored as English, never refused. Omit
+                it to follow the browser. The stored language comes back as
+                :attr:`~dodomain.models.ConnectSessionSummary.locale`.
             idempotency_key: Forwarded as ``Idempotency-Key``. **The API does not
                 currently honour it**, and this call is *not* idempotent — every
                 call mints a new session, token and quota unit.
@@ -194,6 +207,7 @@ class Sessions:
                 app_name=app_name,
                 recipe=recipe,
                 return_url=return_url,
+                locale=locale,
             )
             return create_keyless_session(
                 self._client, body, abort=abort, idempotency_key=idempotency_key
@@ -205,6 +219,7 @@ class Sessions:
             app_name=app_name,
             recipe=recipe,
             return_url=return_url,
+            locale=locale,
             is_oauth=self._client.is_oauth,
             idempotency_key=idempotency_key,
         )
@@ -293,6 +308,7 @@ class AsyncSessions:
         app_id: str | None = None,
         recipe: str | None = None,
         return_url: str | None = None,
+        locale: str | None = None,
         idempotency_key: str | None = None,
         app_name: str | None = None,
         abort: AbortEvent | None = None,
@@ -311,6 +327,7 @@ class AsyncSessions:
                 app_name=app_name,
                 recipe=recipe,
                 return_url=return_url,
+                locale=locale,
             )
             return await async_create_keyless_session(
                 self._client, body, abort=abort, idempotency_key=idempotency_key
@@ -322,6 +339,7 @@ class AsyncSessions:
             app_name=app_name,
             recipe=recipe,
             return_url=return_url,
+            locale=locale,
             is_oauth=self._client.is_oauth,
             idempotency_key=idempotency_key,
         )
