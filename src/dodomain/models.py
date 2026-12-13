@@ -532,6 +532,10 @@ class ConnectSessionSummary:
             the field.
         keyless: The keyless app's key (first start only), allowance and claim
             link, on a session a keyless client created; ``None`` otherwise.
+        locale: The language the session was stored with (``"en"``, ``"es"``,
+            ``"fr"``, ``"de"`` or ``"pt-BR"``), present only when the create sent
+            a ``locale``: ``fr-CA`` answers ``"fr"``, an unknown tag ``"en"``.
+            ``None`` when none was sent.
     """
 
     id: str
@@ -550,6 +554,8 @@ class ConnectSessionSummary:
     #: keeps working. Keyless-only in 0.7.0; on every create response since 0.8.0.
     mode: str | None = None
     keyless: KeylessSessionInfo | None = None
+    #: Appended last (0.9.0), for the same reason.
+    locale: str | None = None
 
     @property
     def cloudflare_start_url(self) -> str:
@@ -582,6 +588,7 @@ class ConnectSessionSummary:
             base_url=base_url,
             raw=data,
             mode=_opt_str(data, "mode"),
+            locale=_opt_str(data, "locale"),
         )
 
     @classmethod
@@ -603,6 +610,7 @@ class ConnectSessionSummary:
             raw=data,
             mode=session.mode,
             keyless=KeylessSessionInfo._from_api(data.get("keyless")),
+            locale=session.locale,
         )
 
 
