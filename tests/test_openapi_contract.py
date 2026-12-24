@@ -78,6 +78,7 @@ REQUIRED_FIELD_MAP: dict[str, dict[str, str]] = {
         "detectedProvider": "detected_provider",
         "returnUrl": "return_url",
         "expiresAt": "expires_at",
+        "completedVia": "completed_via",
     },
     "IntegratorSession": {
         "id": "id",
@@ -93,6 +94,7 @@ REQUIRED_FIELD_MAP: dict[str, dict[str, str]] = {
         "expiresAt": "expires_at",
         "expired": "expired",
         "tlsIssuanceAdvisories": "tls_issuance_advisories",
+        "completedVia": "completed_via",
     },
     "VerifySessionResponse": {
         "verified": "verified",

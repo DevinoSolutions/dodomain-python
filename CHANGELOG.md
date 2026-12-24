@@ -2,6 +2,23 @@
 
 Notable changes to `dodomain-sdk`. The import package is `dodomain`.
 
+## 0.10.0
+
+Parity with `@dodomain/node` 0.12.0: which one-click a domain offers, and how a
+verified session was completed.
+
+### Added
+
+* **`CheckDomainResult.one_click_via`**: the mechanism `one_click_available`
+  means (`"cloudflare_oauth"`, `"hostinger_oauth"`, `"domain_connect"`, ...),
+  `None` when there is none.
+* **`PublicSession.completed_via`** and **`IntegratorSession.completed_via`**:
+  how a verified session got its records, the same vocabulary plus `"manual"`;
+  `None` until the session verifies.
+* **`ConnectMechanism`** literal. The fields themselves are plain `str`, so a
+  mechanism the API adds later parses. All three fields are appended last and
+  default to `None`, so positional construction and older payloads keep working.
+
 ## 0.9.0
 
 Parity with `@dodomain/node`'s session `locale` (DoDomain T-26865).
