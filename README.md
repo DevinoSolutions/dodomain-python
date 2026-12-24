@@ -258,7 +258,7 @@ path as the capability, send no credential at all, and are what a browser or a
 customer-side process can call:
 
 ```python
-public = client.sessions.retrieve(session.token)  # status, records, detected tier
+public = client.sessions.retrieve(session.token)  # status, records, detected tier, completed_via
 detected = client.sessions.detect(session.token)  # provider, tier, manual guide
 result = client.sessions.verify(session.token)  # check live DNS now
 
@@ -501,6 +501,7 @@ check.tier  # 1 | 2 | 3
 check.method  # "oauth" | "domain-connect" | "guided"
 check.confidence  # "high" | "medium" | "low"
 check.one_click_available  # False on tier 2 when the provider serves none of our templates (e.g. GoDaddy)
+check.one_click_via  # "cloudflare_oauth", "hostinger_oauth", ... or None when there is no one-click
 check.guide.steps  # copy-ready manual instructions
 ```
 

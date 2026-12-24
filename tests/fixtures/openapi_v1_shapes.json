@@ -105,6 +105,35 @@
     },
     "PublicSession": {
       "properties": {
+        "completedVia": {
+          "anyOf": [
+            {
+              "enum": [
+                "cloudflare_oauth",
+                "porkbun_dns_connect",
+                "digitalocean_oauth",
+                "hostinger_oauth",
+                "spaceship_api_key",
+                "ovh_consent",
+                "dynadot_oauth",
+                "netlify_oauth",
+                "namecheap_oauth",
+                "gandi_api_key",
+                "infomaniak_api_key",
+                "ionos_api_key",
+                "route53_api_key",
+                "googleclouddns_service_account",
+                "namecom_api_key",
+                "domain_connect",
+                "manual"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "detectedProvider": {
           "type": [
             "string",
@@ -226,7 +255,8 @@
         "tier",
         "detectedProvider",
         "returnUrl",
-        "expiresAt"
+        "expiresAt",
+        "completedVia"
       ],
       "type": "object"
     },
@@ -234,6 +264,35 @@
       "properties": {
         "appId": {
           "type": "string"
+        },
+        "completedVia": {
+          "anyOf": [
+            {
+              "enum": [
+                "cloudflare_oauth",
+                "porkbun_dns_connect",
+                "digitalocean_oauth",
+                "hostinger_oauth",
+                "spaceship_api_key",
+                "ovh_consent",
+                "dynadot_oauth",
+                "netlify_oauth",
+                "namecheap_oauth",
+                "gandi_api_key",
+                "infomaniak_api_key",
+                "ionos_api_key",
+                "route53_api_key",
+                "googleclouddns_service_account",
+                "namecom_api_key",
+                "domain_connect",
+                "manual"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "connectionId": {
           "type": [
@@ -378,6 +437,7 @@
         "status",
         "tier",
         "detectedProvider",
+        "completedVia",
         "connectionId",
         "createdAt",
         "expiresAt",

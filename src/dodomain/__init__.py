@@ -20,7 +20,7 @@ webhook verifier, the models those return, and the exception hierarchy.
 
 from __future__ import annotations
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 from ._client import AsyncDoDomain, DoDomain
 from ._transport import DEFAULT_BASE_URL, RateLimitSnapshot
@@ -60,6 +60,7 @@ from .models import (
     Connection,
     ConnectionPage,
     ConnectionStatus,
+    ConnectMechanism,
     ConnectSessionMode,
     ConnectSessionSummary,
     DeletedWebhookEndpoint,
@@ -109,6 +110,7 @@ __all__ = [
     "Confidence",
     "ConflictError",
     "ConnectFontPreset",
+    "ConnectMechanism",
     "Connection",
     "ConnectionPage",
     "ConnectionStatus",

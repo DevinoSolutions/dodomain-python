@@ -29,6 +29,7 @@ __all__ = [
     "CheckDomainResult",
     "ComposedRecord",
     "Confidence",
+    "ConnectMechanism",
     "ConnectFontPreset",
     "Connection",
     "ConnectionPage",
@@ -94,6 +95,32 @@ TlsIssuanceAdvisorySeverity = Literal["warning", "info"]
 #: windows the API offers. Transcribed from ``zRotateAppSecretKeyInput`` in
 #: ``packages/core/src/schemas.ts``; the server refuses anything else.
 RotationOverlapHours = Literal[0, 1, 24]
+
+#: How DNS records get (or got) written without the customer typing them: the
+#: one-click mechanisms, plus ``manual``. Transcribed from the API's
+#: ``oneClickVia`` / ``completedVia`` enums. ``one_click_via`` never says
+#: ``manual``; ``completed_via`` does. The model fields are typed ``str``, not
+#: this ``Literal``: a mechanism the API adds later must reach you as its string,
+#: not as a parse failure.
+ConnectMechanism = Literal[
+    "cloudflare_oauth",
+    "porkbun_dns_connect",
+    "digitalocean_oauth",
+    "hostinger_oauth",
+    "spaceship_api_key",
+    "ovh_consent",
+    "dynadot_oauth",
+    "netlify_oauth",
+    "namecheap_oauth",
+    "gandi_api_key",
+    "infomaniak_api_key",
+    "ionos_api_key",
+    "route53_api_key",
+    "googleclouddns_service_account",
+    "namecom_api_key",
+    "domain_connect",
+    "manual",
+]
 
 #: A connect session's mode (DoDomain T-18114). ``live`` checks real DNS;
 #: ``sandbox`` is a session for one of :data:`SANDBOX_DOMAINS`: simulated results,
@@ -738,6 +765,9 @@ class PublicSession:
     return_url: str | None
     expires_at: datetime
     raw: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    #: How a ``verified`` session got its records: the one-click mechanism, or
+    #: ``"manual"``. ``None`` until it verifies, or when the server predates it.
+    completed_via: str | None = None
 
     @classmethod
     def _from_api(cls, payload: Any) -> PublicSession:
@@ -753,6 +783,7 @@ class PublicSession:
             return_url=_opt_str(data, "returnUrl"),
             expires_at=_req_datetime(data, "expiresAt"),
             raw=data,
+            completed_via=_opt_str(data, "completedVia"),
         )
 
 
@@ -806,6 +837,9 @@ class IntegratorSession:
     #: fields; see :class:`TlsIssuanceAdvisory`.
     tls_issuance_advisories: tuple[TlsIssuanceAdvisory, ...] = ()
     raw: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    #: How a ``verified`` session got its records: the one-click mechanism, or
+    #: ``"manual"``. ``None`` until it verifies, or when the server predates it.
+    completed_via: str | None = None
 
     @classmethod
     def _from_api(cls, payload: Any) -> IntegratorSession:
@@ -828,6 +862,7 @@ class IntegratorSession:
                 for item in _opt_list(data, "tlsIssuanceAdvisories")
             ),
             raw=data,
+            completed_via=_opt_str(data, "completedVia"),
         )
 
 
@@ -971,6 +1006,10 @@ class CheckDomainResult:
     guide: ProviderGuide
     one_click_available: bool | None = None
     raw: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    #: Which one-click :attr:`one_click_available` means (:data:`ConnectMechanism`,
+    #: never ``"manual"``). ``None`` when there is none, or when the server
+    #: predates the field.
+    one_click_via: str | None = None
 
     @classmethod
     def _from_api(cls, payload: Any) -> CheckDomainResult:
@@ -988,6 +1027,7 @@ class CheckDomainResult:
             guide=ProviderGuide._from_api(data.get("guide")),
             one_click_available=_opt_bool(data, "oneClickAvailable"),
             raw=data,
+            one_click_via=_opt_str(data, "oneClickVia"),
         )
 
 
