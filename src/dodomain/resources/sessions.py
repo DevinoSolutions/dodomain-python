@@ -83,6 +83,7 @@ def _keyless_body(
     recipe: str | None,
     return_url: str | None,
     locale: str | None,
+    customer_ref: str | None,
 ) -> dict[str, object]:
     return validate_create_keyless_session(
         domain=domain,
@@ -92,6 +93,7 @@ def _keyless_body(
         recipe=recipe,
         return_url=return_url,
         locale=locale,
+        customer_ref=customer_ref,
     )
 
 
@@ -104,6 +106,7 @@ def _spec_create(
     recipe: str | None,
     return_url: str | None,
     locale: str | None,
+    customer_ref: str | None,
     is_oauth: bool,
     idempotency_key: str | None,
 ) -> RequestSpec:
@@ -120,6 +123,7 @@ def _spec_create(
         recipe=recipe,
         return_url=return_url,
         locale=locale,
+        customer_ref=customer_ref,
         is_oauth=is_oauth,
     )
     return RequestSpec("POST", "/api/v1/sessions", json_body=body, idempotency_key=idempotency_key)
@@ -140,6 +144,7 @@ class Sessions:
         recipe: str | None = None,
         return_url: str | None = None,
         locale: str | None = None,
+        customer_ref: str | None = None,
         idempotency_key: str | None = None,
         app_name: str | None = None,
         abort: AbortEvent | None = None,
@@ -177,6 +182,13 @@ class Sessions:
                 page. An unknown tag is stored as English, never refused. Omit
                 it to follow the browser. The stored language comes back as
                 :attr:`~dodomain.models.ConnectSessionSummary.locale`.
+            customer_ref: Your own id for the customer this session is for
+                (``"cus_123"``): 1 to 64 letters, digits and ``_ . : -``,
+                starting with a letter or digit. Sent as ``customerRef``, echoed
+                as ``data["customerRef"]`` in every webhook about the session and
+                used to group the dashboard's Customers page. An id, never
+                personal data: no email addresses or names (the pattern refuses
+                ``@`` and spaces).
             idempotency_key: Forwarded as ``Idempotency-Key``. **The API does not
                 currently honour it**, and this call is *not* idempotent — every
                 call mints a new session, token and quota unit.
@@ -208,6 +220,7 @@ class Sessions:
                 recipe=recipe,
                 return_url=return_url,
                 locale=locale,
+                customer_ref=customer_ref,
             )
             return create_keyless_session(
                 self._client, body, abort=abort, idempotency_key=idempotency_key
@@ -220,6 +233,7 @@ class Sessions:
             recipe=recipe,
             return_url=return_url,
             locale=locale,
+            customer_ref=customer_ref,
             is_oauth=self._client.is_oauth,
             idempotency_key=idempotency_key,
         )
@@ -309,6 +323,7 @@ class AsyncSessions:
         recipe: str | None = None,
         return_url: str | None = None,
         locale: str | None = None,
+        customer_ref: str | None = None,
         idempotency_key: str | None = None,
         app_name: str | None = None,
         abort: AbortEvent | None = None,
@@ -328,6 +343,7 @@ class AsyncSessions:
                 recipe=recipe,
                 return_url=return_url,
                 locale=locale,
+                customer_ref=customer_ref,
             )
             return await async_create_keyless_session(
                 self._client, body, abort=abort, idempotency_key=idempotency_key
@@ -340,6 +356,7 @@ class AsyncSessions:
             recipe=recipe,
             return_url=return_url,
             locale=locale,
+            customer_ref=customer_ref,
             is_oauth=self._client.is_oauth,
             idempotency_key=idempotency_key,
         )

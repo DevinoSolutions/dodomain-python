@@ -168,6 +168,7 @@ def keyless_session(with_key: bool, used: int = 0) -> httpx.Response:
         "allowance": {"limit": 10, "used": used, "open": 1, "remaining": 9 - used},
         "claimUrl": f"https://app.dodomain.io/claim/keyless#{KEY}",
         "unlock": "Create a free account and claim this app for 50 verified connections a month.",
+        "nextStep": f"Give this link to the person the app is for: https://app.dodomain.io/claim/keyless#{KEY}",
         "docs": "https://dodomain.io/docs/getting-started#keyless-start",
     }
     if with_key:
@@ -208,6 +209,10 @@ class ScriptedKeylessApi:
                     "allowance": {"limit": 10, "used": 1, "open": 0, "remaining": 9},
                     "claimUrl": f"https://app.dodomain.io/claim/keyless#{KEY}",
                     "unlock": "Create a free account and claim this app.",
+                    "nextStep": (
+                        "Give this link to the person the app is for: "
+                        f"https://app.dodomain.io/claim/keyless#{KEY}"
+                    ),
                     "docs": "https://dodomain.io/docs/getting-started#keyless-start",
                     "createdAt": "2026-11-16T09:00:00.000Z",
                     "lastUsedAt": None,

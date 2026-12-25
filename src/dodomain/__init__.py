@@ -20,7 +20,7 @@ webhook verifier, the models those return, and the exception hierarchy.
 
 from __future__ import annotations
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 from ._client import AsyncDoDomain, DoDomain
 from ._transport import DEFAULT_BASE_URL, RateLimitSnapshot
@@ -56,6 +56,7 @@ from .models import (
     CheckDomainResult,
     ComposedRecord,
     Confidence,
+    ConflictingAddress,
     ConnectFontPreset,
     Connection,
     ConnectionPage,
@@ -81,6 +82,7 @@ from .models import (
     RotatedSecretKey,
     RotationOverlapHours,
     Session,
+    SessionLocale,
     SessionWarning,
     Tier,
     TlsIssuanceAdvisory,
@@ -109,6 +111,7 @@ __all__ = [
     "ComposedRecord",
     "Confidence",
     "ConflictError",
+    "ConflictingAddress",
     "ConnectFontPreset",
     "ConnectMechanism",
     "Connection",
@@ -151,6 +154,7 @@ __all__ = [
     "RotatedSecretKey",
     "RotationOverlapHours",
     "Session",
+    "SessionLocale",
     "SessionWarning",
     "Tier",
     "TlsIssuanceAdvisory",

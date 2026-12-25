@@ -16,6 +16,16 @@
         "id": {
           "type": "string"
         },
+        "locale": {
+          "enum": [
+            "en",
+            "es",
+            "fr",
+            "de",
+            "pt-BR"
+          ],
+          "type": "string"
+        },
         "mode": {
           "enum": [
             "live",
@@ -507,6 +517,28 @@
                 },
                 "type": "array"
               },
+              "conflictingAddresses": {
+                "items": {
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "A",
+                        "AAAA"
+                      ],
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "fqdn": {
                 "type": "string"
               },
@@ -814,6 +846,10 @@
               "minLength": 1,
               "type": "string"
             },
+            "nextStep": {
+              "minLength": 1,
+              "type": "string"
+            },
             "unlock": {
               "minLength": 1,
               "type": "string"
@@ -824,9 +860,20 @@
             "allowance",
             "claimUrl",
             "unlock",
+            "nextStep",
             "docs"
           ],
           "type": "object"
+        },
+        "locale": {
+          "enum": [
+            "en",
+            "es",
+            "fr",
+            "de",
+            "pt-BR"
+          ],
+          "type": "string"
         },
         "mode": {
           "enum": [
@@ -978,6 +1025,10 @@
             }
           ]
         },
+        "nextStep": {
+          "minLength": 1,
+          "type": "string"
+        },
         "unlock": {
           "minLength": 1,
           "type": "string"
@@ -988,6 +1039,7 @@
         "allowance",
         "claimUrl",
         "unlock",
+        "nextStep",
         "docs",
         "createdAt",
         "lastUsedAt"

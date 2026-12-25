@@ -191,6 +191,32 @@ def validate_locale(locale: str) -> str:
     return locale
 
 
+#: Longest ``customerRef`` a session accepts (``CUSTOMER_REF_MAX``).
+CUSTOMER_REF_MAX = 64
+
+# Transcribed from `zCustomerRef` in packages/core/src/schemas.ts: an opaque id,
+# never personal data, so no `@` and no spaces.
+_CUSTOMER_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
+
+
+def validate_customer_ref(customer_ref: str) -> str:
+    """Return the session ``customerRef``, or raise, with the API's messages.
+
+    Transcribed from ``zCustomerRef``: letters, digits and ``_ . : -``, 1 to 64
+    characters, starting with a letter or digit. Sent as is, never trimmed.
+    """
+    if not isinstance(customer_ref, str):
+        raise _reject("customer_ref must be a string.")
+    if not _CUSTOMER_REF_RE.fullmatch(customer_ref):
+        raise _reject(
+            "customerRef must be an id: letters, digits and _ . : - only, "
+            "starting with a letter or digit."
+        )
+    if len(customer_ref) > CUSTOMER_REF_MAX:
+        raise _reject(f"customerRef is too long ({CUSTOMER_REF_MAX} characters max).")
+    return customer_ref
+
+
 def validate_create_session(
     *,
     domain: str,
@@ -200,6 +226,7 @@ def validate_create_session(
     return_url: str | None,
     is_oauth: bool,
     locale: str | None = None,
+    customer_ref: str | None = None,
 ) -> dict[str, object]:
     """Build and validate the ``POST /api/v1/sessions`` body."""
     body: dict[str, object] = {
@@ -226,6 +253,8 @@ def validate_create_session(
         body["returnUrl"] = validate_return_url(return_url)
     if locale is not None:
         body["locale"] = validate_locale(locale)
+    if customer_ref is not None:
+        body["customerRef"] = validate_customer_ref(customer_ref)
     return body
 
 
@@ -242,6 +271,7 @@ def validate_create_keyless_session(
     recipe: str | None,
     return_url: str | None,
     locale: str | None = None,
+    customer_ref: str | None = None,
 ) -> dict[str, object]:
     """Build and validate the ``POST /api/v1/keyless/sessions`` body.
 
@@ -260,6 +290,7 @@ def validate_create_keyless_session(
         return_url=return_url,
         is_oauth=False,
         locale=locale,
+        customer_ref=customer_ref,
     )
     if app_name is not None:
         if not isinstance(app_name, str):

@@ -33,6 +33,7 @@ __all__ = [
     "ConnectFontPreset",
     "Connection",
     "ConnectionPage",
+    "ConflictingAddress",
     "ConnectionStatus",
     "ConnectSessionMode",
     "ConnectSessionSummary",
@@ -55,6 +56,7 @@ __all__ = [
     "RotatedSecretKey",
     "RotationOverlapHours",
     "Session",
+    "SessionLocale",
     "SessionWarning",
     "Tier",
     "TlsIssuanceAdvisory",
@@ -73,7 +75,32 @@ Tier = Literal[1, 2, 3]
 Method = Literal["oauth", "domain-connect", "guided"]
 Confidence = Literal["high", "medium", "low"]
 ConnectionStatus = Literal["active", "broken"]
-VerifyOutcome = Literal["verified", "propagating", "absent", "indeterminate", "domain_not_found"]
+#: A record's verify outcome, transcribed from ``VERIFICATION_OUTCOMES`` in the
+#: app repo (``packages/core/src/types.ts``). :attr:`VerifyRecord.outcome` is
+#: typed ``str``, not this ``Literal``: an outcome the API adds later must reach
+#: you as its string, not as a parse failure (``address_conflict``, added on
+#: 2026-12-16, made 0.10.0 refuse the whole verify response).
+VerifyOutcome = Literal[
+    "verified",
+    "propagating",
+    "absent",
+    "indeterminate",
+    "domain_not_found",
+    "address_conflict",
+]
+#: The outcomes this build knows, for :attr:`VerifyRecord.is_known_outcome`.
+VERIFY_OUTCOMES: tuple[str, ...] = (
+    "verified",
+    "propagating",
+    "absent",
+    "indeterminate",
+    "domain_not_found",
+    "address_conflict",
+)
+#: The languages a session can be stored with (core ``LOCALES``): what
+#: :attr:`ConnectSessionSummary.locale` holds. The field itself is a plain
+#: ``str``, so a language the API adds later parses.
+SessionLocale = Literal["en", "es", "fr", "de", "pt-BR"]
 ApexToken = Literal["@", "(blank)", "%domain%"]
 WarningCode = Literal["duplicate_host_label"]
 
@@ -683,6 +710,10 @@ class KeylessSessionInfo:
         unlock: One sentence on what claiming unlocks.
         docs: The keyless-start docs.
         key: The ``dd_ks_`` key, ONLY on the response that started the app.
+        next_step: What to do next, with the claim link in it, written for an
+            agent to relay: give the link to the person the app is for, never to
+            an end customer. It carries the key, so it is kept out of ``repr()``.
+            ``None`` only on a response from a deployment older than the field.
     """
 
     app_id: str
@@ -691,6 +722,8 @@ class KeylessSessionInfo:
     unlock: str
     docs: str
     key: str | None = field(default=None, repr=False)
+    #: Appended last (0.11.0) so positional construction keeps working.
+    next_step: str | None = field(default=None, repr=False)
 
     @classmethod
     def _from_api(cls, payload: Any) -> KeylessSessionInfo:
@@ -702,6 +735,7 @@ class KeylessSessionInfo:
             unlock=_req_str(data, "unlock"),
             docs=_req_str(data, "docs"),
             key=_opt_str(data, "key"),
+            next_step=_opt_str(data, "nextStep"),
         )
 
 
@@ -709,8 +743,9 @@ class KeylessSessionInfo:
 class KeylessStatus:
     """``GET /api/v1/keyless``: the keyless app's allowance and claim state.
 
-    ``claim_url`` carries the key after its ``#``, so it is kept out of
-    ``repr()``.
+    ``claim_url`` carries the key after its ``#``, and so does ``next_step``
+    (the claim link inside a sentence on what to do with it), so both are kept
+    out of ``repr()``.
     """
 
     app_id: str
@@ -721,6 +756,11 @@ class KeylessStatus:
     created_at: datetime
     last_used_at: datetime | None
     raw: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    #: What to do next, with the claim link in it: give the link to the person
+    #: the app is for, never to an end customer. Appended last (0.11.0) so
+    #: positional construction keeps working; ``None`` only on a response from a
+    #: deployment older than the field.
+    next_step: str | None = field(default=None, repr=False)
 
     @classmethod
     def _from_api(cls, payload: Any) -> KeylessStatus:
@@ -734,6 +774,7 @@ class KeylessStatus:
             created_at=_req_datetime(data, "createdAt"),
             last_used_at=_opt_datetime(data, "lastUsedAt"),
             raw=data,
+            next_step=_opt_str(data, "nextStep"),
         )
 
 
@@ -1032,20 +1073,47 @@ class CheckDomainResult:
 
 
 @dataclass(frozen=True, slots=True)
+class ConflictingAddress:
+    """An A or AAAA answer published at a requested address name that was NOT
+    requested: a record the customer has to delete (typically a registrar
+    parking address or a previous host). Waiting never clears it.
+
+    Attributes:
+        type: ``"A"`` or ``"AAAA"``. A plain ``str``, so a family the API adds
+            later parses.
+        value: The address, verbatim as the zone's own nameservers answer it.
+    """
+
+    type: str
+    value: str
+
+    @classmethod
+    def _from_api(cls, payload: Any) -> ConflictingAddress:
+        data = _obj(payload, "conflicting address")
+        return cls(type=_record_type(data), value=_req_str(data, "value"))
+
+
+@dataclass(frozen=True, slots=True)
 class VerifyRecord:
     """One record's live-DNS outcome.
 
     ``outcome`` distinguishes "we looked and it is not there" (``absent``) from
-    "the authoritative lookup itself failed" (``indeterminate``) and from "the
-    domain does not resolve at all" (``domain_not_found``) — a retry helps only
-    for ``propagating``.
+    "the authoritative lookup itself failed" (``indeterminate``), from "the
+    domain does not resolve at all" (``domain_not_found``) and from "an address
+    you did not request is published at this name" (``address_conflict``, with
+    the addresses to delete in :attr:`conflicting_addresses`) — a retry helps
+    only for ``propagating``.
+
+    ``outcome`` is a plain ``str`` (see :data:`VerifyOutcome` for the values this
+    build knows, and :attr:`is_known_outcome`), so an outcome the API adds later
+    parses instead of failing the whole verify response.
     """
 
     fqdn: str
     type: str
     present: bool
     note: str
-    outcome: VerifyOutcome
+    outcome: str
     authoritative_error: str | None = None
     #: What the domain's OWN nameservers answered for this name. This is the set
     #: ``present`` is decided from; when it disagrees with what you asked for, it
@@ -1056,24 +1124,38 @@ class VerifyRecord:
     #: ordinary, healthy meaning of ``outcome == "propagating"``. Additive.
     public_found: tuple[str, ...] = ()
     raw: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    #: Only on ``outcome == "address_conflict"``: the A/AAAA answers the zone's
+    #: own nameservers publish at this name that were NOT requested, across both
+    #: families. These are the records to delete. Empty on every other outcome.
+    #: Appended last (0.11.0) so positional construction keeps working.
+    conflicting_addresses: tuple[ConflictingAddress, ...] = ()
+
+    @property
+    def is_known_outcome(self) -> bool:
+        """``True`` when :attr:`outcome` is one this build knows
+        (:data:`VerifyOutcome`); ``False`` for one the API added later."""
+        return self.outcome in VERIFY_OUTCOMES
 
     @classmethod
     def _from_api(cls, payload: Any) -> VerifyRecord:
         data = _obj(payload, "verify record")
+        outcome = _req_str(data, "outcome")
+        if not outcome:
+            raise _fail("field 'outcome' was empty", data)
         return cls(
             fqdn=_req_str(data, "fqdn"),
             type=_req_str(data, "type"),
             present=_req_bool(data, "present"),
             note=_req_str(data, "note"),
-            outcome=_literal(
-                data,
-                "outcome",
-                ("verified", "propagating", "absent", "indeterminate", "domain_not_found"),
-            ),
+            outcome=outcome,
             authoritative_error=_opt_str(data, "authoritativeError"),
             authoritative_found=tuple(str(item) for item in _opt_list(data, "authoritativeFound")),
             public_found=tuple(str(item) for item in _opt_list(data, "publicFound")),
             raw=data,
+            conflicting_addresses=tuple(
+                ConflictingAddress._from_api(item)
+                for item in _opt_list(data, "conflictingAddresses")
+            ),
         )
 
 

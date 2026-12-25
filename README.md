@@ -95,6 +95,16 @@ none). Your `locale` outranks the customer's browser language, and the customer
 can still pick another language on the page. Leave it out to follow the
 browser.
 
+### Your id for the customer
+
+Pass `customer_ref="cus_123"` to `sessions.create` (secret-key and keyless alike)
+to tag the session with your own id for the customer it is for: 1 to 64 letters,
+digits and `_ . : -`, starting with a letter or digit. doDomain echoes it as
+`data["customerRef"]` in every webhook about the session and groups the
+dashboard's Customers page by it. Send an id, never personal data: the pattern
+refuses `@` and spaces, so an email address or a name raises
+`InvalidRequestError` before any request.
+
 ### Record types
 
 A session can ask for `A`, `AAAA`, `CNAME`, `TXT`, `MX`, `SRV`, `CAA` and `NS`.
@@ -160,8 +170,11 @@ test app" everywhere else).
 
 `session.keyless.claim_url` carries the key after its `#`. Hand it only to the
 person who will claim the app (your own UI or a direct message), never in a log, a
-commit, an issue or a public channel. Neither it nor the key appears in the
-model's `repr()`, and every error redacts any `dd_ks_` key to `dd_ks_…` (its
+commit, an issue or a public channel. `session.keyless.next_step` (and
+`client.keyless.status().next_step`) is the API's one sentence on what to do
+next, with that same claim link in it, written for an agent to relay to the
+person the app is for, never to an end customer. None of the claim link, the
+next step or the key appears in the model's `repr()`, and every error redacts any `dd_ks_` key to `dd_ks_…` (its
 message, `details` and `body` alike), so logging a caught error does not leak it.
 
 The first `sessions.create` calls `POST /api/v1/keyless/sessions` with no key,
@@ -266,7 +279,17 @@ for record in result.records:
     print(record.fqdn, record.type, record.outcome)
     print(record.authoritative_found)  # what their OWN nameservers answered
     print(record.public_found)  # what a public resolver sees — trails, when propagating
+    for address in record.conflicting_addresses:  # only on "address_conflict"
+        print("delete", address.type, address.value)
 ```
+
+`record.outcome` is `"verified"`, `"propagating"`, `"absent"`, `"indeterminate"`,
+`"domain_not_found"` or `"address_conflict"`: an A or AAAA address you did not
+request is published at a name you asked for (typically a registrar parking
+address or a previous host). Waiting never clears that one; the customer deletes
+the addresses in `record.conflicting_addresses`. `outcome` is a plain `str`, so an
+outcome the API adds later still parses (`record.is_known_outcome` is then
+`False`).
 
 `retrieve` raises `ExpiredError` forever once the TTL passes — correct for a
 capability URL, useless for support, which is exactly why `get` exists.
