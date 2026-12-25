@@ -2,6 +2,46 @@
 
 Notable changes to `dodomain-sdk`. The import package is `dodomain`.
 
+## 0.11.0
+
+Parity with prod's `/v1` OpenAPI contract as of 2026-12-24 and with
+`@dodomain/node` 0.12.0's public surface. The contract fixture is regenerated
+from it.
+
+### Fixed
+
+* **A verify that meets an address conflict no longer raises
+  `InvalidResponseError`.** The API added `outcome: "address_conflict"` on
+  2026-12-16 (an unrequested A or AAAA address at a requested name), and 0.10.0
+  pinned `outcome` to the five values it knew, so `sessions.verify` failed as a
+  whole for such a session. `VerifyRecord.outcome` is now a plain `str` (the
+  `VerifyOutcome` literal stays for annotations and gains `"address_conflict"`),
+  and `VerifyRecord.is_known_outcome` tells a value this build knows from a newer
+  one, the same rule `mode` and a record's `type` follow. A missing, empty or
+  non-string `outcome` still raises.
+
+### Added
+
+* **`VerifyRecord.conflicting_addresses`**: on `address_conflict`, the A/AAAA
+  answers published at the name that were not requested, as `ConflictingAddress`
+  (`type`, `value`). These are the records to delete; waiting never clears them.
+  Empty on every other outcome.
+* **`KeylessSessionInfo.next_step`** and **`KeylessStatus.next_step`**: the API's
+  one sentence on what to do next, with the claim link in it, for an agent to
+  relay to the person the app is for (never to an end customer). It carries the
+  claim link, so it is kept out of `repr()`. `None` only from a deployment older
+  than the field.
+* **`sessions.create(customer_ref=...)`** (sync and async, secret-key and
+  keyless): your own id for the customer the session is for, sent as
+  `customerRef`, echoed in every webhook about the session and used to group the
+  dashboard's Customers page. 1 to 64 letters, digits and `_ . : -`, starting
+  with a letter or digit; anything else (an email address, a name) raises
+  `InvalidRequestError` before any request, with the API's messages.
+* **`SessionLocale`** literal (`"en"`, `"es"`, `"fr"`, `"de"`, `"pt-BR"`), the
+  languages `ConnectSessionSummary.locale` can hold, as Node exports it.
+* New fields are appended last with defaults, so positional construction and
+  older payloads keep working.
+
 ## 0.10.0
 
 Parity with `@dodomain/node` 0.12.0: which one-click a domain offers, and how a

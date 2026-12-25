@@ -41,12 +41,14 @@ from typing import Any
 import pytest
 
 from dodomain.models import (
+    VERIFY_OUTCOMES,
     App,
     ConnectSessionSummary,
     IntegratorSession,
     KeylessSessionInfo,
     KeylessStatus,
     PublicSession,
+    VerifyRecord,
     VerifyResult,
     WebhookEndpoint,
     WebhookEndpointWithSecret,
@@ -101,6 +103,17 @@ REQUIRED_FIELD_MAP: dict[str, dict[str, str]] = {
         "records": "records",
         "advisories": "advisories",
     },
+    # The per-record shape inside the verify response, which `VerifyRecord`
+    # models (its optional `conflictingAddresses` is covered below).
+    "VerifySessionResponse.records.items": {
+        "fqdn": "fqdn",
+        "type": "type",
+        "present": "present",
+        "note": "note",
+        "outcome": "outcome",
+        "authoritativeFound": "authoritative_found",
+        "publicFound": "public_found",
+    },
     # ListAppsResponse's only required field is the envelope's `apps` array; the
     # shape that matters is its item, which `App` models.
     "ListAppsResponse.apps.items": {
@@ -148,6 +161,7 @@ REQUIRED_FIELD_MAP: dict[str, dict[str, str]] = {
         "allowance": "allowance",
         "claimUrl": "claim_url",
         "unlock": "unlock",
+        "nextStep": "next_step",
         "docs": "docs",
     },
     "KeylessStatusResponse": {
@@ -155,6 +169,7 @@ REQUIRED_FIELD_MAP: dict[str, dict[str, str]] = {
         "allowance": "allowance",
         "claimUrl": "claim_url",
         "unlock": "unlock",
+        "nextStep": "next_step",
         "docs": "docs",
         "createdAt": "created_at",
         "lastUsedAt": "last_used_at",
@@ -219,6 +234,7 @@ PARSERS = {
     "PublicSession": PublicSession._from_api,
     "IntegratorSession": IntegratorSession._from_api,
     "VerifySessionResponse": VerifyResult._from_api,
+    "VerifySessionResponse.records.items": VerifyRecord._from_api,
     "ListAppsResponse.apps.items": App._from_api,
     "WebhookEndpointSummary": WebhookEndpoint._from_api,
     "WebhookEndpointSecretResponse": WebhookEndpointWithSecret._from_api,
@@ -259,3 +275,26 @@ def test_the_fixture_is_pinned_to_the_v1_surface() -> None:
         (Path(__file__).parent / "fixtures" / "openapi_v1_shapes.json").read_text(encoding="utf-8")
     )
     assert contract["apiVersion"] == "v1"
+
+
+def test_every_verify_outcome_the_contract_publishes_is_one_this_build_knows() -> None:
+    # `outcome` parses as a plain string, so a new value no longer fails the
+    # read; this is what still flags it the moment the fixture is regenerated.
+    item = _schema("VerifySessionResponse.records.items")
+    assert tuple(item["properties"]["outcome"]["enum"]) == VERIFY_OUTCOMES
+
+
+def test_conflicting_addresses_from_the_published_schema_reach_the_model() -> None:
+    # Optional on the wire (only on `address_conflict`), so the required-field
+    # round trip above cannot see it.
+    item = _schema("VerifySessionResponse.records.items")
+    node = item["properties"]["conflictingAddresses"]
+    payload = _synthesize("VerifySessionResponse.records.items")
+    payload["outcome"] = "address_conflict"
+    payload["conflictingAddresses"] = _sample(node, "conflictingAddresses")
+    record = VerifyRecord._from_api(payload)
+    assert record.outcome == "address_conflict"
+    assert record.is_known_outcome
+    assert len(record.conflicting_addresses) == 1
+    assert record.conflicting_addresses[0].type in node["items"]["properties"]["type"]["enum"]
+    assert record.conflicting_addresses[0].value == "sample-value"
